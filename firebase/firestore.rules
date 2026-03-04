@@ -1,0 +1,145 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ────────────────────────────────────────────
+    //  Helper functions
+    // ────────────────────────────────────────────
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    /// Ensure a field is a string within [min, max] length.
+    function isStringBetween(val, min, max) {
+      return val is string && val.size() >= min && val.size() <= max;
+    }
+
+    /// Ensure a field is an int within [min, max].
+    function isIntBetween(val, min, max) {
+      return val is int && val >= min && val <= max;
+    }
+
+    // ────────────────────────────────────────────
+    //  /users/{userId}  — User profile
+    // ────────────────────────────────────────────
+
+    function validProfile(data) {
+      return data.keys().hasAll(['uid','email','displayName','level','totalXP','currentXP'])
+        && data.uid == request.auth.uid
+        && isStringBetween(data.displayName, 1, 100)
+        && isIntBetween(data.level, 1, 9999)
+        && isIntBetween(data.totalXP, 0, 99999999)
+        && isIntBetween(data.currentXP, 0, 99999999);
+    }
+
+    match /users/{userId} {
+      allow read:   if isOwner(userId);
+      allow create: if isOwner(userId) && validProfile(request.resource.data);
+      allow update: if isOwner(userId) && validProfile(request.resource.data);
+      allow delete: if false;  // profiles are never deleted from the client
+    }
+
+    // ────────────────────────────────────────────
+    //  /users/{userId}/tasks/{taskId}
+    // ────────────────────────────────────────────
+
+    function validTask(data) {
+      return data.keys().hasAll(['userId','title','status','difficulty','xpReward'])
+        && data.userId == request.auth.uid
+        && isStringBetween(data.title, 1, 200)
+        && data.status in ['backlog','today','in-progress','completed','archived']
+        && data.difficulty in ['E','D','C','B','A','S']
+        && isIntBetween(data.xpReward, 0, 1000)
+        && (!('description' in data.keys()) || data.description is string && data.description.size() <= 2000)
+        && (!('estimateMinutes' in data.keys()) || isIntBetween(data.estimateMinutes, 0, 1440))
+        && (!('priority' in data.keys()) || isIntBetween(data.priority, 1, 5))
+        && (!('tags' in data.keys()) || data.tags is list && data.tags.size() <= 10);
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow read:   if isOwner(userId);
+      allow create: if isOwner(userId) && validTask(request.resource.data);
+      allow update: if isOwner(userId) && validTask(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // ────────────────────────────────────────────
+    //  /users/{userId}/days/{dayId}
+    // ────────────────────────────────────────────
+
+    function validDayPlan(data) {
+      return data.keys().hasAll(['userId','taskIds','blocks'])
+        && data.userId == request.auth.uid
+        && data.taskIds is list
+        && data.blocks is map;
+    }
+
+    match /users/{userId}/days/{dayId} {
+      allow read:   if isOwner(userId);
+      allow create: if isOwner(userId) && validDayPlan(request.resource.data);
+      allow update: if isOwner(userId) && validDayPlan(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // ────────────────────────────────────────────
+    //  /users/{userId}/layouts/{layoutId}
+    // ────────────────────────────────────────────
+
+    function validLayout(data) {
+      return data.keys().hasAll(['userId','name','widgets'])
+        && data.userId == request.auth.uid
+        && isStringBetween(data.name, 1, 100)
+        && data.widgets is list;
+    }
+
+    match /users/{userId}/layouts/{layoutId} {
+      allow read:   if isOwner(userId);
+      allow create: if isOwner(userId) && validLayout(request.resource.data);
+      allow update: if isOwner(userId) && validLayout(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // ────────────────────────────────────────────
+    //  /users/{userId}/events/{eventId}
+    //  Append-only audit log — no update/delete
+    // ────────────────────────────────────────────
+
+    function validEvent(data) {
+      return data.keys().hasAll(['userId','type','timestamp'])
+        && data.userId == request.auth.uid
+        && data.type is string;
+    }
+
+    match /users/{userId}/events/{eventId} {
+      allow read:   if isOwner(userId);
+      allow create: if isOwner(userId) && validEvent(request.resource.data);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ────────────────────────────────────────────
+    //  /users/{userId}/achievements/{achievementId}
+    // ────────────────────────────────────────────
+
+    match /users/{userId}/achievements/{achievementId} {
+      allow read:   if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;  // achievements are permanent
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    //  Deny everything else
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

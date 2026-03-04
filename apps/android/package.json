@@ -1,0 +1,27 @@
+{
+  "name": "@solo/android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Solo Console Android app (Capacitor)",
+  "scripts": {
+    "build:web": "pnpm --filter @solo/web build",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "cap:run": "npx cap run android",
+    "cap:build": "pnpm build:web && pnpm cap:sync",
+    "lint": "echo \"Android lint: use Android Studio\"",
+    "build": "pnpm cap:build"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "@capacitor/splash-screen": "^6.0.0",
+    "@codetrix-studio/capacitor-google-auth": "3.4.0-rc.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
