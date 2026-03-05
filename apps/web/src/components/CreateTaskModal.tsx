@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import type { TaskDifficulty, TimeBlock, CreateTaskInput } from '@shared/types/task.types';
+import type { CreateTaskInput, TaskDifficulty, TimeBlock } from '@shared/types/task.types';
 import { DIFFICULTY_LABELS, DIFFICULTY_XP } from '@shared/constants/gamification';
-import { Modal } from '@ui/components/Modal';
 import { Button } from '@ui/components/Button';
-import { Input, Textarea, Select } from '@ui/components/Input';
+import { Input, Select, Textarea } from '@ui/components/Input';
+import { Modal } from '@ui/components/Modal';
 
 interface CreateTaskModalProps {
   isOpen: boolean;
@@ -18,17 +18,17 @@ const difficultyOptions = (['E', 'D', 'C', 'B', 'A', 'S'] as TaskDifficulty[]).m
 
 const blockOptions = [
   { value: '', label: 'No time block' },
-  { value: 'morning', label: '🌅 Morning (6AM-12PM)' },
-  { value: 'afternoon', label: '☀️ Afternoon (12PM-6PM)' },
-  { value: 'evening', label: '🌙 Evening (6PM-11PM)' },
+  { value: 'morning', label: 'Morning (06:00-12:00)' },
+  { value: 'afternoon', label: 'Afternoon (12:00-18:00)' },
+  { value: 'evening', label: 'Evening (18:00-23:00)' },
 ];
 
 const priorityOptions = [
-  { value: '1', label: '1 — Low' },
-  { value: '2', label: '2 — Below Normal' },
-  { value: '3', label: '3 — Normal' },
-  { value: '4', label: '4 — High' },
-  { value: '5', label: '5 — Critical' },
+  { value: '1', label: '1 - Low' },
+  { value: '2', label: '2 - Below Normal' },
+  { value: '3', label: '3 - Normal' },
+  { value: '4', label: '4 - High' },
+  { value: '5', label: '5 - Critical' },
 ];
 
 export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClose, onSubmit }) => {
@@ -41,8 +41,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
   const [tags, setTags] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
 
     if (!title.trim()) {
       setError('Quest title is required');
@@ -58,16 +58,15 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
       title: title.trim(),
       description: description.trim(),
       difficulty,
-      estimateMinutes: parseInt(estimateMinutes) || 30,
+      estimateMinutes: parseInt(estimateMinutes, 10) || 30,
       scheduledBlock: (scheduledBlock || null) as TimeBlock | null,
-      priority: parseInt(priority) || 3,
+      priority: parseInt(priority, 10) || 3,
       tags: tags
         .split(',')
-        .map((t) => t.trim())
+        .map((tag) => tag.trim())
         .filter(Boolean),
     });
 
-    // Reset form
     setTitle('');
     setDescription('');
     setDifficulty('D');
@@ -87,8 +86,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
           label="Quest Title"
           placeholder="Enter your quest..."
           value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
+          onChange={(event) => {
+            setTitle(event.target.value);
             setError('');
           }}
           error={error}
@@ -100,7 +99,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
           label="Description (Optional)"
           placeholder="Quest details..."
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(event) => setDescription(event.target.value)}
           rows={3}
         />
 
@@ -110,7 +109,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
             label="Difficulty Rank"
             options={difficultyOptions}
             value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as TaskDifficulty)}
+            onChange={(event) => setDifficulty(event.target.value as TaskDifficulty)}
           />
           <Input
             id="task-estimate"
@@ -119,7 +118,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
             min="1"
             max="1440"
             value={estimateMinutes}
-            onChange={(e) => setEstimateMinutes(e.target.value)}
+            onChange={(event) => setEstimateMinutes(event.target.value)}
           />
         </div>
 
@@ -129,14 +128,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
             label="Time Block"
             options={blockOptions}
             value={scheduledBlock}
-            onChange={(e) => setScheduledBlock(e.target.value)}
+            onChange={(event) => setScheduledBlock(event.target.value)}
           />
           <Select
             id="task-priority"
             label="Priority"
             options={priorityOptions}
             value={priority}
-            onChange={(e) => setPriority(e.target.value)}
+            onChange={(event) => setPriority(event.target.value)}
           />
         </div>
 
@@ -145,12 +144,13 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
           label="Tags (comma separated)"
           placeholder="work, personal, urgent"
           value={tags}
-          onChange={(e) => setTags(e.target.value)}
+          onChange={(event) => setTags(event.target.value)}
         />
 
-        {/* Preview */}
-        <div className="bg-solo-bg/50 border-solo-border/30 rounded-lg border p-3">
-          <p className="mb-1 text-[10px] uppercase tracking-wider text-gray-600">Quest Preview</p>
+        <div className="border-border-subtle/70 bg-bg-elevated/45 rounded-xl border p-3">
+          <p className="text-text-dim mb-1 text-[10px] uppercase tracking-[0.08em]">
+            Quest Preview
+          </p>
           <div className="flex items-center gap-2">
             <span
               className={`rounded px-1.5 py-0.5 text-xs font-bold ${
@@ -163,8 +163,10 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ isOpen, onClos
             >
               {difficulty}
             </span>
-            <span className="text-sm text-gray-300">{title || 'Quest title...'}</span>
-            <span className="text-neon-amber ml-auto text-xs">+{DIFFICULTY_XP[difficulty]} XP</span>
+            <span className="text-text-secondary text-sm">{title || 'Quest title...'}</span>
+            <span className="text-state-warning ml-auto text-xs">
+              +{DIFFICULTY_XP[difficulty]} XP
+            </span>
           </div>
         </div>
 

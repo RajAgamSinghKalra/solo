@@ -1,0 +1,17 @@
+{
+  "name": "@solo/windows-ai-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Solo Console Windows local AI service (DirectML optional path)",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "build": "node -e \"console.warn('No build step required for Node runtime')\"",
+    "lint": "eslint src/**/*.js",
+    "package:windows": "powershell -ExecutionPolicy Bypass -File ./install/create-install-package.ps1"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.20.0"
+  }
+}

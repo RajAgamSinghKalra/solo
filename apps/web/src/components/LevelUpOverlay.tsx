@@ -24,7 +24,7 @@ export const LevelUpOverlay: React.FC = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={dismissLevelUp}
-          className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-black/50 backdrop-blur-sm"
+          className="bg-bg-overlay/85 fixed inset-0 z-50 flex cursor-pointer items-center justify-center backdrop-blur-sm"
         >
           <motion.div
             initial={{ scale: 0.5, opacity: 0 }}
@@ -36,7 +36,7 @@ export const LevelUpOverlay: React.FC = () => {
             <motion.div
               animate={{ rotate: [0, 360] }}
               transition={{ duration: 2, ease: 'linear', repeat: Infinity }}
-              className="border-neon-purple/50 shadow-glow-lg mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full border-4"
+              className="border-accent-secondary/45 shadow-glow-neon mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full border-4"
             >
               <span className="font-display text-gradient text-5xl font-bold">{level}</span>
             </motion.div>
@@ -45,7 +45,7 @@ export const LevelUpOverlay: React.FC = () => {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.3 }}
-              className="font-display mb-2 text-2xl font-bold text-white"
+              className="font-display text-text-primary mb-2 text-4xl font-bold tracking-[0.08em]"
             >
               LEVEL UP!
             </motion.h2>
@@ -54,9 +54,9 @@ export const LevelUpOverlay: React.FC = () => {
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.5 }}
-              className="text-sm text-gray-400"
+              className="text-text-muted text-sm"
             >
-              You've reached Level {level}. Keep going, Hunter!
+              You reached Level {level}. Keep building momentum.
             </motion.p>
           </motion.div>
         </motion.div>

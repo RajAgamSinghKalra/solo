@@ -1,161 +1,163 @@
-# Android Setup Guide — Solo Console
+# Android Setup Guide - Solo Console
 
-## Prerequisites
+## Goal
 
-- **Android Studio** (latest stable, e.g., Hedgehog or newer)
-- **JDK 17+** (bundled with Android Studio)
-- **Android SDK** (API 33+ recommended)
-- **Firebase project** with Google Sign-In enabled
+Enable Google Sign-In on Android (Capacitor) using the same Firebase project as web, with shared auth identity and Firestore data.
 
 ---
 
-## 1. Firebase Console Setup
+## 1. Firebase + Google OAuth Setup
 
-### 1.1 Enable Google Sign-In
+### 1.1 Enable Google Sign-In in Firebase
 
-1. Go to [Firebase Console](https://console.firebase.google.com)
-2. Select your project (or create one)
-3. **Authentication → Sign-in method → Google** → Enable
-4. Note the **Web client ID** (NOT the Android client ID)
+1. Open Firebase Console.
+2. Select your project.
+3. Go to `Authentication -> Sign-in method -> Google`.
+4. Enable Google provider.
+5. Copy the **Web client ID**.
 
-### 1.2 Add Android App to Firebase
+### 1.2 Add Android app in Firebase
 
-1. **Project Settings → General → Add app → Android**
-2. Package name: `com.soloconsole.app`
-3. SHA-1 fingerprint (get it with the command below)
-4. Download `google-services.json`
-5. Place it in `apps/android/android/app/google-services.json`
+1. Go to `Project settings -> General -> Add app -> Android`.
+2. Package name: `com.soloconsole.app`.
+3. Add SHA-1 (debug and release).
+4. Download `google-services.json`.
+5. Place it at `apps/android/android/app/google-services.json`.
 
-### Get your SHA-1 fingerprint
+Get debug SHA-1 on Windows:
 
-```bash
-# Debug key (for development/emulator)
-keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
-
-# On Windows
-keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+```powershell
+keytool -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
 ```
 
+### 1.3 OAuth redirect configuration
+
+Web auth uses Firebase OAuth handler, so the web client must allow:
+
+- Authorized redirect URI: `https://<your-auth-domain>/__/auth/handler`
+- Authorized JavaScript origin: `https://<your-auth-domain>`
+
+For Android native Google Sign-In (Capacitor plugin), redirect is handled by native Google SDK using package name + SHA-1, not popup redirect URIs.
+
 ---
 
-## 2. Capacitor Setup
+## 2. Environment Wiring (same project as web)
 
-### 2.1 Install Dependencies
+Set this in `apps/web/.env.production`:
 
-```bash
-cd apps/android
+```dotenv
+VITE_GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+Notes:
+
+- Android reads `VITE_GOOGLE_WEB_CLIENT_ID` from web env files via `apps/android/capacitor.config.ts`.
+- You can override with shell env var `GOOGLE_WEB_CLIENT_ID`.
+- Optional dev-server bridge for live reload: set `CAP_DEV_SERVER_URL=http://<LAN-IP>:5173`.
+- Reference overrides template: `apps/android/.env.example`.
+
+---
+
+## 3. Capacitor + Native Plugin Setup
+
+### 3.1 Install and build
+
+```powershell
 pnpm install
-```
-
-### 2.2 Build Web Assets & Initialize Android
-
-```bash
-# Build the web app first
 pnpm --filter @solo/web build
-
-# Add the Android platform (creates apps/android/android/)
 cd apps/android
 npx cap add android
-
-# Sync web assets to the native project
 npx cap sync android
 ```
 
-### 2.3 Configure Google Auth Plugin
-
-Update `capacitor.config.ts`:
-
-```typescript
-GoogleAuth: {
-  scopes: ['profile', 'email'],
-  serverClientId: 'YOUR_ACTUAL_WEB_CLIENT_ID.apps.googleusercontent.com',
-  forceCodeForRefreshToken: true,
-},
-```
-
-### 2.4 Initialize Plugin in Native Code
+### 3.2 Register GoogleAuth plugin in MainActivity
 
 Edit `apps/android/android/app/src/main/java/.../MainActivity.java`:
 
 ```java
+import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
 
 public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(GoogleAuth.class);
-        super.onCreate(savedInstanceState);
-    }
+  @Override
+  public void onCreate(Bundle savedInstanceState) {
+    registerPlugin(GoogleAuth.class);
+    super.onCreate(savedInstanceState);
+  }
 }
 ```
 
 ---
 
-## 3. Environment Variables
+## 4. Web-to-Native Auth Bridge (implemented)
 
-The same Firebase project is used for both web and Android. The web env vars in `.env.production` apply to the Capacitor build since it bundles the web app.
+Bridge behavior is in:
 
-For emulator development, set the Vite dev server URL in `capacitor.config.ts`:
+- `apps/web/src/lib/auth.ts`
+- `apps/web/src/components/AuthProvider.tsx`
 
-```typescript
-server: {
-  url: 'http://YOUR_LOCAL_IP:5173',
-  cleartext: true,
-},
-```
+Flow:
 
----
+1. On native platform, app initializes Capacitor GoogleAuth bridge at boot.
+2. Sign-in opens native Google dialog.
+3. Returned Google tokens are converted into Firebase credential.
+4. Firebase `onAuthStateChanged` updates Zustand auth store.
+5. User profile is created/updated in Firestore under `/users/{uid}`.
 
-## 4. Build & Run
-
-```bash
-# Development: open in Android Studio
-npx cap open android
-
-# Or run directly on connected device/emulator
-npx cap run android
-
-# Production build
-pnpm --filter @solo/android build
-```
+On web, the same API uses `signInWithPopup`.
 
 ---
 
-## 5. How Auth Syncs Between Platforms
+## 5. Test on Android Emulator
 
-```
-┌───────────────────────────────────────────┐
-│           Firebase Auth Backend           │
-│  (single project, shared user accounts)   │
-├───────────────┬───────────────────────────┤
-│   Web (PWA)   │     Android (Capacitor)   │
-│               │                           │
-│  signInWith   │  Capacitor GoogleAuth     │
-│  Popup()      │  plugin → native dialog   │
-│       ↓       │          ↓                │
-│  Firebase     │  ID Token → Firebase      │
-│  handles it   │  signInWithCredential()   │
-│       ↓       │          ↓                │
-│  Same UID     │  Same UID                 │
-│  Same Firestore data across both          │
-└───────────────┴───────────────────────────┘
+1. Confirm `VITE_USE_EMULATORS=false` in production env (for Google Sign-In tests).
+2. Build and sync:
+
+```powershell
+pnpm --filter @solo/web build
+pnpm --filter @solo/android cap:sync
+pnpm --filter @solo/android cap:open
 ```
 
-Both platforms authenticate against the **same Firebase project**, so:
-
-- A user signing in on web and Android gets the **same UID**
-- Their Firestore data at `/users/{uid}/**` is **shared across platforms**
-- Auth tokens are managed by Firebase SDK (auto-refresh, persistence)
+3. Run app in Android Studio emulator.
+4. Tap `Sign in with Google`.
+5. Expected:
+   - Native account chooser appears.
+   - Login succeeds and app routes to `/app`.
+   - Firestore document exists at `/users/{uid}`.
 
 ---
 
-## 6. Troubleshooting
+## 6. Test on Physical Device
 
-| Issue                        | Fix                                                      |
-| ---------------------------- | -------------------------------------------------------- |
-| "DEVELOPER_ERROR" on sign-in | SHA-1 not registered in Firebase Console                 |
-| "10:" error code             | Missing or wrong `serverClientId` in capacitor.config.ts |
-| White screen on launch       | Build web assets first: `pnpm --filter @solo/web build`  |
-| Auth not persisting          | Check `androidScheme: 'https'` in capacitor.config.ts    |
-| Can't reach dev server       | Use your machine's LAN IP, not `localhost`               |
+1. Ensure release SHA-1 is added to Firebase if testing release variant.
+2. Connect device and run:
+
+```powershell
+pnpm --filter @solo/android cap:run
+```
+
+3. Sign in with the same Google account used on web.
+4. Validate cross-platform sync:
+   - Create a task on web.
+   - Open Android app with same account.
+   - Task appears via Firestore real-time sync (same UID, same project).
+
+---
+
+## 7. Troubleshooting
+
+| Symptom                                  | Likely cause                            | Fix                                                                      |
+| ---------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| `DEVELOPER_ERROR` on Android sign-in     | Missing/incorrect SHA-1                 | Add SHA-1 to Firebase Android app and re-download `google-services.json` |
+| Error code `10` from Google Sign-In      | Wrong web client ID in Capacitor config | Set correct `VITE_GOOGLE_WEB_CLIENT_ID` or `GOOGLE_WEB_CLIENT_ID`        |
+| Sign-in returns to login screen          | Firebase credential exchange failed     | Verify Firebase project env vars and Google provider enabled             |
+| Android app does not open native chooser | Plugin not registered                   | Register `GoogleAuth` in `MainActivity.java` and re-sync                 |
+| Data differs between web and Android     | Different Firebase projects/env         | Ensure both use same `VITE_FIREBASE_PROJECT_ID`                          |

@@ -259,3 +259,11 @@ All AI-generated actions are validated through a whitelist schema. Destructive a
 | 10    | Local AI (ONNX)           | Planned     |
 | 11    | Android (Capacitor)       | Planned     |
 | 12    | Testing & Deployment      | Planned     |
+
+---
+
+## 6. Industry Standards Reference
+
+See:
+
+- `docs/INDUSTRY_STANDARDS.md`

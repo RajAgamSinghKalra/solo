@@ -1,8 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { LoginPage } from '@/pages/LoginPage';
 import { AppLayout } from '@/layouts/AppLayout';
-import { QuestBoard } from '@/components/widgets/QuestBoard';
+import { ConsolePage } from '@/pages/ConsolePage';
 import { StatsPage } from '@/pages/StatsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AuthGuard } from '@/components/AuthGuard';
@@ -25,7 +25,7 @@ export const router = createBrowserRouter([
         ),
         children: [
           { index: true, element: <Navigate to="/app/quests" replace /> },
-          { path: 'quests', element: <QuestBoard /> },
+          { path: 'quests', element: <ConsolePage /> },
           { path: 'stats', element: <StatsPage /> },
           { path: 'settings', element: <SettingsPage /> },
         ],

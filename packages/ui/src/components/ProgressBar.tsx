@@ -13,9 +13,9 @@ interface ProgressBarProps {
 }
 
 const variantStyles = {
-  xp: 'from-neon-purple via-neon-blue to-neon-cyan',
-  health: 'from-neon-green to-neon-cyan',
-  default: 'from-neon-purple to-neon-blue',
+  xp: 'from-accent-primary via-state-warning to-accent-secondary',
+  health: 'from-state-success to-accent-cyan',
+  default: 'from-accent-secondary to-accent-primary',
 };
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
@@ -34,26 +34,23 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
       {(label || showValues) && (
         <div className="flex items-center justify-between">
           {label && (
-            <span className="text-xs font-medium uppercase tracking-wider text-gray-400">
+            <span className="text-text-muted text-[11px] font-semibold uppercase tracking-[0.08em]">
               {label}
             </span>
           )}
           {showValues && (
-            <span className="font-mono text-xs text-gray-400">
+            <span className="text-text-muted font-mono text-[11px]">
               {current}/{max}
             </span>
           )}
         </div>
       )}
 
-      <div className="bg-solo-surface border-solo-border/30 relative h-2.5 overflow-hidden rounded-full border">
+      <div className="border-border-subtle/55 bg-bg-surface relative h-2.5 overflow-hidden rounded-full border">
         {/* Glow background */}
         <div
-          className="absolute inset-0 opacity-30 blur-sm"
-          style={{
-            width: `${percentage}%`,
-            background: 'linear-gradient(90deg, #7c3aed, #00d4ff)',
-          }}
+          className="bg-gradient-accent absolute inset-0 opacity-30 blur-[5px]"
+          style={{ width: `${percentage}%` }}
         />
 
         {/* Fill bar */}

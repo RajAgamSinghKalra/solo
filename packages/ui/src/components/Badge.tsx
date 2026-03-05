@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '../lib/utils';
-import type { TaskDifficulty } from '@shared/types/task.types';
+import type { TaskDifficulty, TaskStatus } from '@shared/types/task.types';
 
 const difficultyStyles: Record<TaskDifficulty, string> = {
   E: 'bg-rank-E/15 text-rank-E border-rank-E/30',
@@ -31,24 +31,26 @@ export const DifficultyBadge: React.FC<BadgeProps> = ({ difficulty, className })
 };
 
 interface StatusBadgeProps {
-  status: string;
+  status: TaskStatus | string;
   className?: string;
 }
 
-const statusStyles: Record<string, string> = {
-  backlog: 'bg-gray-500/15 text-gray-400 border-gray-500/30',
-  today: 'bg-neon-blue/15 text-neon-blue border-neon-blue/30',
-  'in-progress': 'bg-neon-amber/15 text-neon-amber border-neon-amber/30',
-  completed: 'bg-neon-green/15 text-neon-green border-neon-green/30',
-  archived: 'bg-gray-600/15 text-gray-500 border-gray-600/30',
+const statusStyles: Record<TaskStatus, string> = {
+  backlog: 'border-text-dim/30 bg-text-dim/15 text-text-muted',
+  today: 'border-accent-secondary/30 bg-accent-secondary/15 text-accent-secondary',
+  'in-progress': 'border-state-warning/30 bg-state-warning/15 text-state-warning',
+  completed: 'border-state-success/30 bg-state-success/15 text-state-success',
+  archived: 'border-border-subtle/40 bg-bg-elevated/70 text-text-dim',
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) => {
+  const normalizedStatus = (status in statusStyles ? status : 'backlog') as TaskStatus;
+
   return (
     <span
       className={cn(
         'inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium capitalize',
-        statusStyles[status] || statusStyles.backlog,
+        statusStyles[normalizedStatus],
         className
       )}
     >

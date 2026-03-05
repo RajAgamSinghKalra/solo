@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 import { CreateTaskModal } from '@/components/CreateTaskModal';
@@ -8,8 +7,10 @@ import { LevelUpOverlay } from '@/components/LevelUpOverlay';
 import { useAuthStore } from '@/stores/authStore';
 import { useTaskStore } from '@/stores/taskStore';
 import { useGamificationStore } from '@/stores/gamificationStore';
-import { subscribeToTasks } from '@/lib/repositories/taskRepository';
+import { useSyncStore } from '@/stores/syncStore';
+import { syncEngine } from '@/lib/sync/syncEngine';
 import { getUserProfile } from '@/lib/user-profile';
+import { setOfflineModeEnabled as setOfflineMode } from '@/lib/firebase';
 import type { CreateTaskInput } from '@shared/types/task.types';
 
 /**
@@ -22,16 +23,15 @@ export const AppLayout: React.FC = () => {
   const { user } = useAuthStore();
   const { setTasks, addTask } = useTaskStore();
   const { setStats } = useGamificationStore();
+  const { setOfflineModeEnabled: setOfflineModeInStore } = useSyncStore();
 
-  // Subscribe to real-time task updates
   useEffect(() => {
     if (!user) return;
 
-    const unsubscribe = subscribeToTasks(user.uid, (tasks) => {
+    const unsubscribe = syncEngine.startTaskSync(user.uid, (tasks) => {
       setTasks(tasks);
     });
 
-    // Load gamification stats from profile
     getUserProfile(user.uid).then((profile) => {
       if (profile) {
         setStats({
@@ -41,11 +41,14 @@ export const AppLayout: React.FC = () => {
           streakDays: profile.streakDays || 0,
           longestStreak: profile.longestStreak || 0,
         });
+
+        setOfflineModeInStore(profile.offlineModeEnabled);
+        void setOfflineMode(profile.offlineModeEnabled);
       }
     });
 
     return () => unsubscribe();
-  }, [user, setTasks, setStats]);
+  }, [user, setTasks, setStats, setOfflineModeInStore]);
 
   const handleCreateTask = useCallback(
     async (input: CreateTaskInput) => {
@@ -56,19 +59,21 @@ export const AppLayout: React.FC = () => {
   );
 
   return (
-    <div className="bg-solo-bg bg-grid-pattern min-h-screen">
+    <div className="bg-grid-pattern bg-hud-noise relative min-h-screen">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_14%_0%,rgba(34,211,238,0.08),transparent_55%),radial-gradient(70%_55%_at_84%_0%,rgba(249,115,22,0.1),transparent_58%)]" />
+      <div className="scanline-overlay pointer-events-none absolute inset-0 opacity-35" />
+
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
       <Topbar sidebarCollapsed={sidebarCollapsed} onCreateTask={() => setShowCreateModal(true)} />
 
-      {/* Main content — child route renders here */}
       <main
-        className="min-h-screen pt-14 transition-all duration-300"
+        className="relative z-10 min-h-screen pt-16 transition-all duration-300"
         style={{ marginLeft: sidebarCollapsed ? 72 : 260 }}
       >
-        <div className="p-6">
+        <div className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8">
           <Outlet />
         </div>
       </main>

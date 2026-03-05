@@ -54,7 +54,7 @@ export const Modal: React.FC<ModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="bg-bg-overlay/82 absolute inset-0 backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -65,20 +65,20 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
             className={cn(
-              'glass-card shadow-glow-md relative w-full p-6',
+              'widget-shell text-text-primary shadow-glow-neon relative w-full rounded-2xl border p-6 backdrop-blur-xl',
               sizeClasses[size],
               className
             )}
           >
             {/* Header */}
             {title && (
-              <div className="border-solo-border/50 mb-5 flex items-center justify-between border-b pb-3">
-                <h2 className="text-base font-semibold uppercase tracking-wider text-gray-100">
+              <div className="border-border-subtle/50 mb-5 flex items-center justify-between border-b pb-3">
+                <h2 className="font-display text-text-primary text-2xl font-semibold uppercase tracking-[0.08em]">
                   {title}
                 </h2>
                 <button
                   onClick={onClose}
-                  className="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-white/5 hover:text-gray-300"
+                  className="text-text-dim hover:bg-bg-elevated/60 hover:text-text-secondary rounded-xl p-1.5 transition-colors"
                 >
                   <X size={18} />
                 </button>

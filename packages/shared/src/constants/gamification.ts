@@ -3,11 +3,11 @@ import type { TaskDifficulty } from '../types/task.types';
 /** XP reward for each difficulty tier */
 export const DIFFICULTY_XP: Record<TaskDifficulty, number> = {
   E: 10,
-  D: 25,
-  C: 50,
-  B: 100,
-  A: 200,
-  S: 500,
+  D: 20,
+  C: 35,
+  B: 55,
+  A: 80,
+  S: 120,
 };
 
 /** Difficulty labels */
@@ -20,9 +20,10 @@ export const DIFFICULTY_LABELS: Record<TaskDifficulty, string> = {
   S: 'S-Rank',
 };
 
-/** XP needed to reach next level: level * 100 */
+/** XP needed to reach next level: 100 * 1.2^(level-1), rounded */
 export function xpForLevel(level: number): number {
-  return level * 100;
+  if (level <= 1) return 100;
+  return Math.round(100 * Math.pow(1.2, level - 1));
 }
 
 /** Calculate level from total XP */

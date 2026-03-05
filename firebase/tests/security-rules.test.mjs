@@ -17,6 +17,7 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc } from 'f
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import process from 'node:process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rulesPath = resolve(__dirname, '..', 'firestore.rules');
@@ -308,5 +309,5 @@ try {
   console.log(`  ${passed} passed, ${failed} failed`);
   console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`);
   await teardown();
-  globalThis.process?.exit(failed > 0 ? 1 : 0);
+  process.exit(failed > 0 ? 1 : 0);
 }

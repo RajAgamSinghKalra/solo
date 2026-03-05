@@ -1,5 +1,9 @@
 # Firestore Security Model
 
+For full web/app hardening checklist (CSP, headers, local AI bridge validation), see:
+
+- `docs/SECURITY_CHECKLIST.md`
+
 ## Overview
 
 All data is isolated per-user under `/users/{uid}/`. Every read and write requires `request.auth.uid == userId`. There is no admin or cross-user access from the client.

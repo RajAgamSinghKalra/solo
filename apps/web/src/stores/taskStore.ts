@@ -1,11 +1,6 @@
 import { create } from 'zustand';
 import type { Task, CreateTaskInput, TaskStatus } from '@shared/types/task.types';
-import {
-  createTask as createTaskRepo,
-  updateTask as updateTaskRepo,
-  deleteTask as deleteTaskRepo,
-} from '@/lib/repositories/taskRepository';
-import { Timestamp } from 'firebase/firestore';
+import { taskRepository } from '@/lib/repositories/taskRepository';
 import { DIFFICULTY_XP } from '@shared/constants/gamification';
 
 interface TaskState {
@@ -37,23 +32,26 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   setFilter: (filter) => set({ filter }),
 
   addTask: async (userId, input) => {
-    const newTask = await createTaskRepo(userId, input);
+    const newTask = await taskRepository.create(userId, input);
     set((state) => ({ tasks: [newTask, ...state.tasks] }));
   },
 
   completeTask: async (userId, taskId) => {
     const task = get().tasks.find((t) => t.id === taskId);
     if (!task) return 0;
+    if (task.status === 'completed') return 0;
 
     const xpEarned = task.xpReward || DIFFICULTY_XP[task.difficulty];
-    await updateTaskRepo(userId, taskId, {
+    const completedAt = new Date();
+
+    await taskRepository.update(userId, taskId, {
       status: 'completed',
-      completedAt: Timestamp.now(),
+      completedAt,
     } as Partial<Task>);
 
     set((state) => ({
       tasks: state.tasks.map((t) =>
-        t.id === taskId ? { ...t, status: 'completed' as const, completedAt: Timestamp.now() } : t
+        t.id === taskId ? { ...t, status: 'completed' as const, completedAt } : t
       ),
     }));
 
@@ -61,16 +59,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   },
 
   updateTaskStatus: async (userId, taskId, status) => {
-    await updateTaskRepo(userId, taskId, { status } as Partial<Task>);
+    const updatedAt = new Date();
+    await taskRepository.update(userId, taskId, { status } as Partial<Task>);
+
     set((state) => ({
-      tasks: state.tasks.map((t) =>
-        t.id === taskId ? { ...t, status, updatedAt: Timestamp.now() } : t
-      ),
+      tasks: state.tasks.map((t) => (t.id === taskId ? { ...t, status, updatedAt } : t)),
     }));
   },
 
   removeTask: async (userId, taskId) => {
-    await deleteTaskRepo(userId, taskId);
+    await taskRepository.delete(userId, taskId);
     set((state) => ({
       tasks: state.tasks.filter((t) => t.id !== taskId),
     }));

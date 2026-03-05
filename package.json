@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "concurrently -n web,emu -c cyan,magenta \"pnpm dev:web\" \"pnpm dev:emulators\"",
     "dev:web": "pnpm --filter @solo/web dev",
+    "dev:windows-ai": "pnpm --filter @solo/windows-ai-service dev",
     "dev:emulators": "firebase emulators:start --project demo-solo-console --config firebase/firebase.json",
     "build": "turbo run build",
     "lint": "eslint .",
@@ -15,7 +16,21 @@
     "format:check": "prettier --check .",
     "typecheck": "turbo run typecheck",
     "clean": "turbo run clean",
+    "build:web:prod": "pnpm --filter @solo/web exec vite build",
+    "android:sync": "pnpm --filter @solo/android cap:sync",
+    "deploy:firebase": "pnpm exec firebase deploy --config firebase/firebase.json --only hosting,firestore:rules,firestore:indexes",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:integration:emulator": "pnpm exec firebase emulators:exec --project demo-solo-console --config firebase/firebase.json \"pnpm exec vitest run --config vitest.config.ts --environment node apps/web/src/lib/repositories/taskRepository.emulator.integration.test.ts\"",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:full": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:all": "pnpm test:unit && pnpm test:integration && pnpm test:coverage && pnpm test:security && pnpm test:observability && pnpm test:e2e",
     "test:rules": "node firebase/tests/security-rules.test.mjs",
+    "test:security": "node scripts/security-hardening.test.mjs",
+    "test:observability": "node scripts/observability.test.mjs",
+    "package:windows-ai": "pnpm --filter @solo/windows-ai-service package:windows",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -23,6 +38,11 @@
     "@commitlint/config-conventional": "^19.0.0",
     "@eslint/js": "^9.0.0",
     "@firebase/rules-unit-testing": "^3.0.4",
+    "@playwright/test": "^1.58.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@vitest/coverage-v8": "^4.0.18",
     "concurrently": "^9.2.1",
     "eslint": "^9.0.0",
     "eslint-plugin-react-hooks": "^5.0.0",
@@ -31,12 +51,14 @@
     "firebase-tools": "^15.8.0",
     "globals": "^15.0.0",
     "husky": "^9.0.0",
+    "jsdom": "^28.1.0",
     "lint-staged": "^15.0.0",
     "prettier": "^3.3.0",
     "prettier-plugin-tailwindcss": "^0.6.0",
     "turbo": "^2.0.0",
     "typescript": "^5.4.0",
-    "typescript-eslint": "^8.0.0"
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.0.18"
   },
   "packageManager": "pnpm@9.0.0"
 }

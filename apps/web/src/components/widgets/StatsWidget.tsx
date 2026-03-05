@@ -1,110 +1,109 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, Flame, Zap, Target, Trophy } from 'lucide-react';
+import { BarChart3, ClipboardCheck, ListTodo, Target, Timer, Zap } from 'lucide-react';
 import { useGamificationStore } from '@/stores/gamificationStore';
 import { useTaskStore } from '@/stores/taskStore';
-import { Card, CardHeader, CardTitle, CardContent } from '@ui/components/Card';
-import { ProgressBar } from '@ui/components/ProgressBar';
+import { Card, CardContent, CardHeader, CardTitle } from '@ui/components/Card';
 
 export const StatsWidget: React.FC = () => {
-  const { level, currentXP, xpNeeded, totalXP, streakDays, longestStreak } = useGamificationStore();
+  const { totalXP, level, currentXP, xpNeeded } = useGamificationStore();
   const { tasks } = useTaskStore();
 
-  const completed = tasks.filter((t) => t.status === 'completed').length;
-  const total = tasks.length;
+  const metrics = useMemo(() => {
+    const completed = tasks.filter((task) => task.status === 'completed').length;
+    const active = tasks.filter(
+      (task) => task.status === 'today' || task.status === 'in-progress'
+    ).length;
+    const backlog = tasks.filter((task) => task.status === 'backlog').length;
+    const averageMinutes =
+      tasks.length > 0
+        ? Math.round(
+            tasks.reduce((sum, task) => sum + (task.estimateMinutes || 0), 0) / tasks.length
+          )
+        : 0;
+    const completionRate = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0;
 
-  const stats = [
+    return {
+      completed,
+      active,
+      backlog,
+      averageMinutes,
+      completionRate,
+    };
+  }, [tasks]);
+
+  const statTiles = [
     {
-      icon: TrendingUp,
-      label: 'Level',
-      value: level,
-      color: 'text-neon-purple',
-      bgColor: 'bg-neon-purple/10',
-    },
-    {
-      icon: Zap,
-      label: 'Total XP',
-      value: totalXP.toLocaleString(),
-      color: 'text-neon-blue',
-      bgColor: 'bg-neon-blue/10',
-    },
-    {
-      icon: Flame,
-      label: 'Streak',
-      value: `${streakDays}d`,
-      color: 'text-neon-amber',
-      bgColor: 'bg-neon-amber/10',
-    },
-    {
-      icon: Target,
       label: 'Completed',
-      value: completed,
-      color: 'text-neon-green',
-      bgColor: 'bg-neon-green/10',
+      value: metrics.completed,
+      icon: ClipboardCheck,
+      className: 'text-state-success bg-state-success/10 border-state-success/20',
+    },
+    {
+      label: 'Active',
+      value: metrics.active,
+      icon: Target,
+      className: 'text-accent-secondary bg-accent-secondary/10 border-accent-secondary/20',
+    },
+    {
+      label: 'Backlog',
+      value: metrics.backlog,
+      icon: ListTodo,
+      className: 'text-text-muted bg-bg-elevated/70 border-border-subtle/60',
+    },
+    {
+      label: 'Avg Minutes',
+      value: metrics.averageMinutes,
+      icon: Timer,
+      className: 'text-state-warning bg-state-warning/10 border-state-warning/20',
     },
   ];
 
   return (
-    <Card glow className="flex h-full flex-col">
+    <Card glow className="flex h-full min-h-[180px] flex-col">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <BarChart3 size={16} className="text-neon-green" />
-          <CardTitle>Player Stats</CardTitle>
+          <BarChart3 size={16} className="text-state-success" />
+          <CardTitle>Stats Overview</CardTitle>
         </div>
-        <div className="flex items-center gap-1">
-          <Trophy size={12} className="text-neon-amber" />
-          <span className="font-mono text-xs text-gray-500">Best: {longestStreak}d</span>
-        </div>
+        <span className="text-text-muted font-mono text-xs">
+          LVL {level} // {totalXP.toLocaleString()} XP
+        </span>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-4">
-        {/* XP Progress */}
-        <div>
-          <ProgressBar
-            current={currentXP}
-            max={xpNeeded}
-            label={`Level ${level} Progress`}
-            variant="xp"
-          />
-        </div>
-
-        {/* Stats grid */}
+      <CardContent className="flex flex-1 flex-col gap-3">
         <div className="grid grid-cols-2 gap-2">
-          {stats.map((stat) => (
+          {statTiles.map((tile) => (
             <motion.div
-              key={stat.label}
-              whileHover={{ scale: 1.02 }}
-              className={`${stat.bgColor} rounded-lg border border-white/5 p-3`}
+              key={tile.label}
+              whileHover={{ y: -1 }}
+              className={`rounded-lg border p-2.5 ${tile.className}`}
             >
-              <div className="mb-1 flex items-center gap-2">
-                <stat.icon size={14} className={stat.color} />
-                <span className="text-[10px] uppercase tracking-wider text-gray-500">
-                  {stat.label}
-                </span>
-              </div>
-              <p className={`font-mono text-xl font-bold ${stat.color}`}>{stat.value}</p>
+              <p className="mb-1 inline-flex items-center gap-1 text-[10px] uppercase tracking-wide">
+                <tile.icon size={11} />
+                {tile.label}
+              </p>
+              <p className="font-mono text-xl font-semibold">{tile.value}</p>
             </motion.div>
           ))}
         </div>
 
-        {/* Completion rate */}
-        {total > 0 && (
-          <div className="border-solo-border/30 border-t pt-2">
-            <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="text-gray-500">Completion Rate</span>
-              <span className="font-mono text-gray-400">
-                {Math.round((completed / total) * 100)}%
-              </span>
-            </div>
-            <ProgressBar
-              current={completed}
-              max={total}
-              showValues={false}
-              variant="health"
-              animated={false}
+        <div className="border-border-subtle/60 bg-bg-elevated/70 mt-auto rounded-lg border p-2.5">
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="text-text-muted">Completion Rate</span>
+            <span className="text-text-primary font-mono">{metrics.completionRate}%</span>
+          </div>
+          <div className="bg-bg-canvas/80 relative h-2 overflow-hidden rounded-full">
+            <div
+              className="from-state-success to-accent-secondary absolute inset-y-0 left-0 rounded-full bg-gradient-to-r transition-[width] duration-500"
+              style={{ width: `${metrics.completionRate}%` }}
             />
           </div>
-        )}
+          <p className="text-text-dim mt-2 inline-flex items-center gap-1 text-[11px]">
+            <Zap size={11} />
+            {currentXP}/{xpNeeded} XP in current level
+          </p>
+        </div>
       </CardContent>
     </Card>
   );

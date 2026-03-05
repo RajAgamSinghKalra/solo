@@ -4,6 +4,9 @@ node_modules/
 # Build
 dist/
 .turbo/
+coverage/
+playwright-report/
+test-results/
 
 # Env
 .env

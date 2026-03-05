@@ -35,8 +35,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      whileHover={{ scale: 1.01 }}
-      className={`glass-card group cursor-default p-3 transition-all duration-200 ${isCompleted ? 'opacity-60' : ''} `}
+      whileHover={{ y: -1 }}
+      className={`glass-card group cursor-default rounded-xl p-3 transition-all duration-200 ${isCompleted ? 'opacity-60' : ''} `}
     >
       <div className="flex items-start gap-3">
         {/* Complete button */}
@@ -47,8 +47,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           disabled={isCompleted}
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
             isCompleted
-              ? 'bg-neon-green/20 border-neon-green text-neon-green'
-              : 'hover:border-neon-green hover:text-neon-green border-gray-600'
+              ? 'border-state-success bg-state-success/20 text-state-success'
+              : 'border-border-strong/80 text-text-dim hover:border-state-success hover:text-state-success'
           } `}
         >
           {isCompleted && <CheckCircle2 size={12} />}
@@ -59,7 +59,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           <div className="mb-1 flex items-center gap-2">
             <h4
               className={`truncate text-sm font-medium ${
-                isCompleted ? 'text-gray-500 line-through' : 'text-gray-200'
+                isCompleted ? 'text-text-dim line-through' : 'text-text-primary'
               }`}
             >
               {task.title}
@@ -69,19 +69,19 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <DifficultyBadge difficulty={task.difficulty} />
 
-            <span className="text-neon-amber inline-flex items-center gap-1 text-xs">
+            <span className="text-state-warning inline-flex items-center gap-1 text-xs">
               <Zap size={10} />
               {xp} XP
             </span>
 
             {task.estimateMinutes > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+              <span className="text-text-dim inline-flex items-center gap-1 text-xs">
                 <Clock size={10} />
                 {task.estimateMinutes}m
               </span>
             )}
 
-            {task.tags.length > 0 && <span className="text-xs text-gray-600">#{task.tags[0]}</span>}
+            {task.tags.length > 0 && <span className="text-text-dim text-xs">#{task.tags[0]}</span>}
           </div>
         </div>
 
@@ -93,7 +93,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               onClick={() =>
                 status === 'completed' ? onComplete(task.id) : onStatusChange(task.id, status)
               }
-              className="hover:text-neon-blue hover:bg-neon-blue/10 rounded p-1 text-gray-500 transition-colors"
+              className="text-text-dim hover:text-accent-secondary hover:bg-accent-secondary/10 rounded p-1 transition-colors"
               title={`Move to ${status}`}
             >
               <ArrowRight size={14} />
@@ -101,7 +101,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           ))}
           <button
             onClick={() => onDelete(task.id)}
-            className="hover:text-neon-red hover:bg-neon-red/10 rounded p-1 text-gray-500 transition-colors"
+            className="text-text-dim hover:text-state-error hover:bg-state-error/10 rounded p-1 transition-colors"
             title="Delete"
           >
             <Trash2 size={14} />

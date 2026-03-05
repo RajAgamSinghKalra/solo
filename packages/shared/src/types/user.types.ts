@@ -1,21 +1,29 @@
-export interface UserProfile {
-  uid: string;
-  email: string;
-  displayName: string;
-  photoURL: string | null;
-  createdAt: unknown; // Firestore Timestamp
-  lastLoginAt: unknown;
+import { z } from 'zod';
+import { TimestampLikeSchema } from '../schemas/common.schema';
+
+export const UserThemeSchema = z.enum(['dark', 'light', 'system']);
+export type UserTheme = z.infer<typeof UserThemeSchema>;
+
+export const UserProfileSchema = z.object({
+  uid: z.string().min(1),
+  email: z.union([z.string().email(), z.literal('')]),
+  displayName: z.string().min(1).max(100),
+  photoURL: z.string().url().nullable().or(z.string().nullable()),
+  createdAt: TimestampLikeSchema,
+  lastLoginAt: TimestampLikeSchema,
 
   // Gamification
-  level: number;
-  totalXP: number;
-  currentXP: number;
-  streakDays: number;
-  longestStreak: number;
+  level: z.number().int().min(1).max(9999),
+  totalXP: z.number().int().min(0).max(99_999_999),
+  currentXP: z.number().int().min(0).max(99_999_999),
+  streakDays: z.number().int().min(0),
+  longestStreak: z.number().int().min(0),
 
   // Preferences
-  theme: 'dark' | 'light' | 'system';
-  defaultPresetId: string | null;
-  notificationsEnabled: boolean;
-  offlineModeEnabled: boolean;
-}
+  theme: UserThemeSchema,
+  defaultPresetId: z.string().min(1).nullable(),
+  notificationsEnabled: z.boolean(),
+  offlineModeEnabled: z.boolean(),
+});
+
+export type UserProfile = z.infer<typeof UserProfileSchema>;

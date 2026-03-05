@@ -1,29 +1,19 @@
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { Swords, Inbox, Sun, Loader, CheckCircle } from 'lucide-react';
+import { Swords } from 'lucide-react';
 import type { TaskStatus } from '@shared/types/task.types';
 import { useTaskStore } from '@/stores/taskStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useGamificationStore } from '@/stores/gamificationStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@ui/components/Card';
 import { TaskCard } from './TaskCard';
-
-const statusSections: {
-  status: TaskStatus;
-  label: string;
-  icon: React.ElementType;
-  color: string;
-}[] = [
-  { status: 'today', label: 'Today', icon: Sun, color: 'text-neon-blue' },
-  { status: 'in-progress', label: 'In Progress', icon: Loader, color: 'text-neon-amber' },
-  { status: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-neon-green' },
-  { status: 'backlog', label: 'Backlog', icon: Inbox, color: 'text-gray-500' },
-];
+import { useQuestSections } from './hooks/useQuestSections';
 
 export const QuestBoard: React.FC = () => {
   const { user } = useAuthStore();
   const { tasks, completeTask, updateTaskStatus, removeTask } = useTaskStore();
   const { awardXP } = useGamificationStore();
+  const sections = useQuestSections(tasks);
 
   const handleComplete = async (taskId: string) => {
     if (!user) return;
@@ -47,16 +37,15 @@ export const QuestBoard: React.FC = () => {
     <Card glow className="flex h-full flex-col">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Swords size={16} className="text-neon-purple" />
+          <Swords size={16} className="text-accent-primary" />
           <CardTitle>Quest Board</CardTitle>
         </div>
-        <span className="font-mono text-xs text-gray-500">{tasks.length} quests</span>
+        <span className="text-text-dim font-mono text-xs">{tasks.length} quests</span>
       </CardHeader>
 
       <CardContent className="flex-1 space-y-5 overflow-y-auto pr-1">
-        {statusSections.map(({ status, label, icon: Icon, color }) => {
-          const sectionTasks = tasks.filter((t) => t.status === status);
-          if (sectionTasks.length === 0 && status !== 'today') return null;
+        {sections.map(({ status, label, icon: Icon, color, tasks: sectionTasks, shouldRender }) => {
+          if (!shouldRender) return null;
 
           return (
             <div key={status}>
@@ -82,7 +71,7 @@ export const QuestBoard: React.FC = () => {
                 </AnimatePresence>
 
                 {sectionTasks.length === 0 && status === 'today' && (
-                  <p className="py-3 text-center text-xs italic text-gray-600">
+                  <p className="text-text-dim py-3 text-center text-xs italic">
                     No quests for today. Add one with "New Quest"!
                   </p>
                 )}
