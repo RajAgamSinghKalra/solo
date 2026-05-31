@@ -10,8 +10,10 @@ type ErrorCallback = (error: Error) => void;
 
 interface ListenerEntry<T> {
   unsubscribe: Unsubscribe;
-  callbacks: Set<DataCallback<T>>;
-  errorCallbacks: Set<ErrorCallback>;
+  subscriptions: Set<{
+    onData: DataCallback<T>;
+    onError?: ErrorCallback;
+  }>;
 }
 
 export class ListenerManager {
@@ -25,31 +27,29 @@ export class ListenerManager {
   ): Unsubscribe {
     const existing = this.listeners.get(key) as ListenerEntry<T> | undefined;
     if (existing) {
-      existing.callbacks.add(onData);
-      if (onError) existing.errorCallbacks.add(onError);
-      return () => this.unsubscribe(key, onData, onError);
+      const subscription = { onData, onError };
+      existing.subscriptions.add(subscription);
+      return () => this.unsubscribe(key, subscription);
     }
 
-    const callbacks = new Set<DataCallback<T>>([onData]);
-    const errorCallbacks = new Set<ErrorCallback>();
-    if (onError) errorCallbacks.add(onError);
+    const subscription = { onData, onError };
+    const subscriptions = new Set([subscription]);
 
     const unsubscribe = factory(
       (payload) => {
-        for (const callback of callbacks) callback(payload);
+        for (const current of subscriptions) current.onData(payload);
       },
       (error) => {
-        for (const callback of errorCallbacks) callback(error);
+        for (const current of subscriptions) current.onError?.(error);
       }
     );
 
     this.listeners.set(key, {
       unsubscribe,
-      callbacks,
-      errorCallbacks,
+      subscriptions,
     } as ListenerEntry<unknown>);
 
-    return () => this.unsubscribe(key, onData, onError);
+    return () => this.unsubscribe(key, subscription);
   }
 
   getActiveCount(): number {
@@ -63,14 +63,16 @@ export class ListenerManager {
     this.listeners.clear();
   }
 
-  private unsubscribe<T>(key: string, onData: DataCallback<T>, onError?: ErrorCallback): void {
+  private unsubscribe<T>(
+    key: string,
+    subscription: { onData: DataCallback<T>; onError?: ErrorCallback }
+  ): void {
     const entry = this.listeners.get(key) as ListenerEntry<T> | undefined;
     if (!entry) return;
 
-    entry.callbacks.delete(onData);
-    if (onError) entry.errorCallbacks.delete(onError);
+    entry.subscriptions.delete(subscription);
 
-    if (entry.callbacks.size === 0) {
+    if (entry.subscriptions.size === 0) {
       entry.unsubscribe();
       this.listeners.delete(key);
     }
