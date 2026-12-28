@@ -10,6 +10,8 @@ type ErrorCallback = (error: Error) => void;
 
 interface ListenerEntry<T> {
   unsubscribe: Unsubscribe;
+  hasValue: boolean;
+  lastValue?: T;
   subscriptions: Set<{
     onData: DataCallback<T>;
     onError?: ErrorCallback;
@@ -29,25 +31,44 @@ export class ListenerManager {
     if (existing) {
       const subscription = { onData, onError };
       existing.subscriptions.add(subscription);
+      if (existing.hasValue) onData(existing.lastValue as T);
       return () => this.unsubscribe(key, subscription);
     }
 
     const subscription = { onData, onError };
     const subscriptions = new Set([subscription]);
 
-    const unsubscribe = factory(
-      (payload) => {
-        for (const current of subscriptions) current.onData(payload);
-      },
-      (error) => {
-        for (const current of subscriptions) current.onError?.(error);
-      }
-    );
-
-    this.listeners.set(key, {
-      unsubscribe,
+    const entry: ListenerEntry<T> = {
+      unsubscribe: () => {},
+      hasValue: false,
       subscriptions,
-    } as ListenerEntry<unknown>);
+    };
+    this.listeners.set(key, entry as ListenerEntry<unknown>);
+
+    try {
+      const unsubscribe = factory(
+        (payload) => {
+          if (this.listeners.get(key) !== entry) return;
+          entry.hasValue = true;
+          entry.lastValue = payload;
+          for (const current of [...subscriptions]) current.onData(payload);
+        },
+        (error) => {
+          if (this.listeners.get(key) !== entry) return;
+          // Firestore listener errors are terminal. Release the entry so a
+          // later subscription can establish a fresh listener.
+          this.listeners.delete(key);
+          for (const current of [...subscriptions]) current.onError?.(error);
+          subscriptions.clear();
+          entry.unsubscribe();
+        }
+      );
+      entry.unsubscribe = unsubscribe;
+      if (this.listeners.get(key) !== entry) unsubscribe();
+    } catch (error) {
+      if (this.listeners.get(key) === entry) this.listeners.delete(key);
+      throw error;
+    }
 
     return () => this.unsubscribe(key, subscription);
   }
@@ -70,7 +91,7 @@ export class ListenerManager {
     const entry = this.listeners.get(key) as ListenerEntry<T> | undefined;
     if (!entry) return;
 
-    entry.subscriptions.delete(subscription);
+    if (!entry.subscriptions.delete(subscription)) return;
 
     if (entry.subscriptions.size === 0) {
       entry.unsubscribe();

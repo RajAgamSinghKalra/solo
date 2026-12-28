@@ -26,28 +26,42 @@ export const AppLayout: React.FC = () => {
   const { setOfflineModeEnabled: setOfflineModeInStore } = useSyncStore();
 
   useEffect(() => {
+    setTasks([]);
+    useGamificationStore.getState().reset();
+    useSyncStore.getState().reset();
     if (!user) return;
 
+    let active = true;
     const unsubscribe = syncEngine.startTaskSync(user.uid, (tasks) => {
-      setTasks(tasks);
+      if (active) setTasks(tasks);
     });
 
-    getUserProfile(user.uid).then((profile) => {
-      if (profile) {
-        setStats({
-          level: profile.level || 1,
-          totalXP: profile.totalXP || 0,
-          currentXP: profile.currentXP || 0,
-          streakDays: profile.streakDays || 0,
-          longestStreak: profile.longestStreak || 0,
-        });
+    getUserProfile(user.uid)
+      .then((profile) => {
+        if (active && profile) {
+          setStats({
+            level: profile.level || 1,
+            totalXP: profile.totalXP || 0,
+            currentXP: profile.currentXP || 0,
+            streakDays: profile.streakDays || 0,
+            longestStreak: profile.longestStreak || 0,
+          });
 
-        setOfflineModeInStore(profile.offlineModeEnabled);
-        void setOfflineMode(profile.offlineModeEnabled);
-      }
-    });
+          setOfflineModeInStore(profile.offlineModeEnabled);
+          void setOfflineMode(profile.offlineModeEnabled);
+        }
+      })
+      .catch(() => {
+        // AuthProvider records profile errors; retain the reset defaults here.
+      });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+      setTasks([]);
+      useGamificationStore.getState().reset();
+      useSyncStore.getState().reset();
+    };
   }, [user, setTasks, setStats, setOfflineModeInStore]);
 
   const handleCreateTask = useCallback(

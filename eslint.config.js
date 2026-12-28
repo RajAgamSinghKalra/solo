@@ -5,7 +5,14 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', '**/.turbo/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/.turbo/**',
+      'apps/android/android/app/src/main/assets/public/**',
+    ],
+  },
 
   // Base JS/TS rules
   js.configs.recommended,

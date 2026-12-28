@@ -29,5 +29,16 @@
     "../../packages/ui/src",
     "../../packages/ai-core/src"
   ],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "../../packages/**/*.test.ts",
+    "../../packages/**/*.test.tsx",
+    "src/test/**"
+  ]
 }

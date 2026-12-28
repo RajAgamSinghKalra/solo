@@ -93,11 +93,11 @@ function validTask(uid) {
 // ── Setup ──────────────────────────────────────
 async function setup() {
   testEnv = await initializeTestEnvironment({
-    projectId: 'demo-solo-console',
+    projectId: process.env.GCLOUD_PROJECT || 'demo-solo-console',
     firestore: {
       rules,
-      host: 'localhost',
-      port: 8080,
+      host: (process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8080').split(':')[0],
+      port: Number((process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8080').split(':')[1]),
     },
   });
 }

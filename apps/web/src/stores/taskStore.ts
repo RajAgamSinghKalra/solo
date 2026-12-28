@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Task, CreateTaskInput, TaskStatus } from '@shared/types/task.types';
 import { taskRepository } from '@/lib/repositories/taskRepository';
 import { DIFFICULTY_XP } from '@shared/constants/gamification';
+import { useAuthStore } from '@/stores/authStore';
 
 interface TaskState {
   tasks: Task[];
@@ -33,11 +34,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   addTask: async (userId, input) => {
     const newTask = await taskRepository.create(userId, input);
-    set((state) => ({ tasks: [newTask, ...state.tasks] }));
+    if (useAuthStore.getState().user?.uid !== userId) return;
+    set((state) => ({
+      tasks: state.tasks.some((task) => task.id === newTask.id)
+        ? state.tasks
+        : [newTask, ...state.tasks],
+    }));
   },
 
   completeTask: async (userId, taskId) => {
-    const task = get().tasks.find((t) => t.id === taskId);
+    const task = get().tasks.find((t) => t.id === taskId && t.userId === userId);
     if (!task) return 0;
     if (task.status === 'completed') return 0;
 
@@ -49,9 +55,12 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       completedAt,
     } as Partial<Task>);
 
+    if (useAuthStore.getState().user?.uid !== userId) return 0;
     set((state) => ({
       tasks: state.tasks.map((t) =>
-        t.id === taskId ? { ...t, status: 'completed' as const, completedAt } : t
+        t.id === taskId && t.userId === userId
+          ? { ...t, status: 'completed' as const, completedAt }
+          : t
       ),
     }));
 
@@ -62,15 +71,19 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const updatedAt = new Date();
     await taskRepository.update(userId, taskId, { status } as Partial<Task>);
 
+    if (useAuthStore.getState().user?.uid !== userId) return;
     set((state) => ({
-      tasks: state.tasks.map((t) => (t.id === taskId ? { ...t, status, updatedAt } : t)),
+      tasks: state.tasks.map((t) =>
+        t.id === taskId && t.userId === userId ? { ...t, status, updatedAt } : t
+      ),
     }));
   },
 
   removeTask: async (userId, taskId) => {
     await taskRepository.delete(userId, taskId);
+    if (useAuthStore.getState().user?.uid !== userId) return;
     set((state) => ({
-      tasks: state.tasks.filter((t) => t.id !== taskId),
+      tasks: state.tasks.filter((t) => t.id !== taskId || t.userId !== userId),
     }));
   },
 

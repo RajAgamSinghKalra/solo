@@ -22,6 +22,7 @@
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:integration:emulator": "pnpm exec firebase emulators:exec --project demo-solo-console --config firebase/firebase.json \"pnpm exec vitest run --config vitest.config.ts --environment node apps/web/src/lib/repositories/taskRepository.emulator.integration.test.ts\"",
+    "test:emulator:isolated": "firebase emulators:exec --only firestore --project demo-solo-console-isolated --config firebase/firebase.test.json \"node scripts/run-emulator-checks.mjs\"",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:full": "playwright test",
@@ -58,7 +59,9 @@
     "turbo": "^2.0.0",
     "typescript": "^5.4.0",
     "typescript-eslint": "^8.0.0",
-    "vitest": "^4.0.18"
+    "vitest": "^4.0.18",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0"
   },
   "packageManager": "pnpm@9.0.0"
 }

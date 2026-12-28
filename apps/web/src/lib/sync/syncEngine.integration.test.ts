@@ -92,4 +92,31 @@ describe('syncEngine', () => {
 
     stop();
   });
+  it('reports terminal listener failure and allows a later start to retry', () => {
+    let fail!: (error: Error) => void;
+    const unsubscribe = vi.fn();
+    vi.mocked(taskRepository.subscribe).mockImplementation((_uid, _callback, _options, opts) => {
+      fail = opts!.onError!;
+      return unsubscribe;
+    });
+    const firstStop = syncEngine.startTaskSync('user-1', vi.fn());
+    fail(new Error('permission denied'));
+    expect(useSyncStore.getState().listenerCount).toBe(0);
+    expect(useSyncStore.getState().status).toBe('error');
+    expect(unsubscribe).toHaveBeenCalledOnce();
+
+    const secondStop = syncEngine.startTaskSync('user-1', vi.fn());
+    expect(taskRepository.subscribe).toHaveBeenCalledTimes(2);
+    expect(useSyncStore.getState().listenerCount).toBe(1);
+    firstStop();
+    expect(useSyncStore.getState().listenerCount).toBe(1);
+    secondStop();
+  });
+
+  it('keeps idle status when network events arrive with no listeners', () => {
+    window.dispatchEvent(new Event('offline'));
+    expect(useSyncStore.getState().status).toBe('idle');
+    window.dispatchEvent(new Event('online'));
+    expect(useSyncStore.getState().status).toBe('idle');
+  });
 });

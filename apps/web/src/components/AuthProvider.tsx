@@ -27,8 +27,11 @@ export const AuthProvider: React.FC = () => {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    let generation = 0;
     const unsubscribe = onAuthChange(async (user) => {
+      const current = ++generation;
       setUser(user);
+      setProfile(null);
       void setObservabilityUser(
         user
           ? {
@@ -46,8 +49,10 @@ export const AuthProvider: React.FC = () => {
 
         try {
           const profile = await getUserProfile(user.uid);
+          if (current !== generation) return;
           setProfile(profile);
         } catch (error) {
+          if (current !== generation) return;
           setProfile(null);
           captureException(error, { source: 'auth.profile_load', level: 'warning' });
         }
@@ -59,7 +64,10 @@ export const AuthProvider: React.FC = () => {
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      generation += 1;
+      unsubscribe();
+    };
   }, [setUser, setProfile, setLoading]);
 
   return <Outlet />;

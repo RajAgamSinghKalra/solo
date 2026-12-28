@@ -1,8 +1,8 @@
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
 
-const EMULATOR_HOST = 'localhost';
-const EMULATOR_PORT = 8080;
-const TEST_PROJECT_ID = 'demo-solo-console';
+const [EMULATOR_HOST, port] = (process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8080').split(':');
+const EMULATOR_PORT = Number(port);
+const TEST_PROJECT_ID = process.env.GCLOUD_PROJECT || 'demo-solo-console';
 
 let firestoreConnected = false;
 

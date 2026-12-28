@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
   lint-and-build:
@@ -37,3 +37,17 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Unit and integration tests
+        run: |
+          pnpm test:unit
+          pnpm test:integration
+
+      - name: Set up Java for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Firestore rules, offline sync and synthetic benchmark
+        run: pnpm test:emulator:isolated

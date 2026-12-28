@@ -1,6 +1,7 @@
 import type { Task } from '@shared/types/task.types';
 import { taskRepository } from '@/lib/repositories/taskRepository';
 import { useTaskStore } from './taskStore';
+import { useAuthStore } from './authStore';
 
 vi.mock('@/lib/repositories/taskRepository', () => ({
   taskRepository: {
@@ -37,6 +38,7 @@ function buildTask(overrides: Partial<Task> = {}): Task {
 
 describe('useTaskStore', () => {
   beforeEach(() => {
+    useAuthStore.setState({ user: { uid: 'user-1' } as never, isAuthenticated: true });
     useTaskStore.setState({
       tasks: [],
       loading: false,
@@ -163,5 +165,38 @@ describe('useTaskStore', () => {
     expect(state.loading).toBe(true);
     expect(state.filter).toBe('backlog');
     expect(state.tasks).toEqual(seeded);
+  });
+  it('does not duplicate a task already delivered by the realtime listener', async () => {
+    const task = buildTask({ id: 'from-snapshot' });
+    let resolveCreate!: (task: Task) => void;
+    vi.mocked(taskRepository.create).mockReturnValue(
+      new Promise((resolve) => {
+        resolveCreate = resolve;
+      })
+    );
+    const pending = useTaskStore
+      .getState()
+      .addTask('user-1', { title: 'Sample task', difficulty: 'D' });
+    useTaskStore.setState({ tasks: [task] });
+    resolveCreate(task);
+    await pending;
+    expect(useTaskStore.getState().tasks.map((item) => item.id)).toEqual(['from-snapshot']);
+  });
+
+  it('does not insert an old user task after an account switch', async () => {
+    let resolveCreate!: (task: Task) => void;
+    vi.mocked(taskRepository.create).mockReturnValue(
+      new Promise((resolve) => {
+        resolveCreate = resolve;
+      })
+    );
+    const pending = useTaskStore
+      .getState()
+      .addTask('user-1', { title: 'Old user', difficulty: 'D' });
+    useAuthStore.setState({ user: { uid: 'user-2' } as never });
+    useTaskStore.setState({ tasks: [] });
+    resolveCreate(buildTask());
+    await pending;
+    expect(useTaskStore.getState().tasks).toEqual([]);
   });
 });

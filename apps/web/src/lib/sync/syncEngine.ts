@@ -16,10 +16,11 @@ function bindNetworkListeners(): void {
   networkListenersBound = true;
 
   window.addEventListener('offline', () => {
-    useSyncStore.getState().setStatus('offline');
+    if (listenerManager.getActiveCount() > 0) useSyncStore.getState().setStatus('offline');
   });
 
   window.addEventListener('online', () => {
+    if (listenerManager.getActiveCount() === 0) return;
     const state = useSyncStore.getState();
     if (state.pendingWrites) {
       state.setStatus('syncing');
@@ -66,7 +67,9 @@ export class SyncEngine {
         useSyncStore.getState().setSnapshotMetadata(payload.metadata);
       },
       (error) => {
-        useSyncStore.getState().setError(error.message);
+        const state = useSyncStore.getState();
+        state.setListenerCount(listenerManager.getActiveCount());
+        state.setError(error.message);
       }
     );
 
