@@ -51,3 +51,11 @@ jobs:
 
       - name: Firestore rules, offline sync and synthetic benchmark
         run: pnpm test:emulator:isolated
+
+      - name: Install Chromium for browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Exercise local demo in Chromium
+        env:
+          VITE_USE_EMULATORS: 'true'
+        run: pnpm exec firebase emulators:exec --only auth,firestore --project demo-solo-console --config firebase/firebase.json "pnpm exec playwright test --project=chromium"

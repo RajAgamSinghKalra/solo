@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Dumbbell, Shield, Sparkles, Swords, Target } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
-import { signInWithGoogle } from '@/lib/auth';
+import { signInToLocalDemo, signInWithGoogle } from '@/lib/auth';
 import { useAuthStore } from '@/stores/authStore';
 
 export const LoginPage: React.FC = () => {
@@ -21,6 +21,20 @@ export const LoginPage: React.FC = () => {
       await signInWithGoogle();
     } catch (err: unknown) {
       setError(getSignInErrorMessage(err));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDemo = async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      await signInToLocalDemo();
+    } catch {
+      setError(
+        'Could not start the local demo. Check that the Auth and Firestore emulators are running.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -132,6 +146,16 @@ export const LoginPage: React.FC = () => {
               </>
             )}
           </button>
+
+          {import.meta.env.VITE_USE_EMULATORS === 'true' && (
+            <button
+              onClick={handleDemo}
+              disabled={isLoading}
+              className="text-text-secondary border-border-subtle mt-3 w-full rounded-xl border px-4 py-3 text-sm disabled:opacity-60"
+            >
+              Open local demo
+            </button>
+          )}
 
           {error && <p className="text-state-error mt-3 text-xs">{error}</p>}
 

@@ -9,6 +9,7 @@
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInAnonymously,
   signInWithCredential,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -129,6 +130,27 @@ export async function signInWithGoogle(): Promise<User> {
   // Create or update user profile in Firestore
   await createUserProfile(user);
   return user;
+}
+
+/** A disposable account whose SDK endpoints are always local emulators. */
+export async function signInToLocalDemo(): Promise<void> {
+  const runtime = await prepareFirebaseRuntimeForWeb();
+  if (
+    !runtime.emulatorsRequested ||
+    runtime.authMode !== 'emulator' ||
+    runtime.firestoreMode !== 'emulator'
+  ) {
+    throw new Error('The local demo requires both Firebase emulators.');
+  }
+  const { user } = await signInAnonymously(auth);
+  await createUserProfile(user);
+  const { taskRepository } = await import('./repositories/taskRepository');
+  if ((await taskRepository.list(user.uid, { limit: 1 })).length === 0) {
+    await taskRepository.createMany(user.uid, [
+      { title: 'Plan the next project milestone', difficulty: 'C', estimateMinutes: 30 },
+      { title: 'Review an open pull request', difficulty: 'D', estimateMinutes: 20 },
+    ]);
+  }
 }
 
 // Web: standard Firebase popup
